@@ -13,17 +13,21 @@ local tmp = vim.fn.tempname() .. '.c'
 vim.fn.writefile({ 'int main(void) { return 0; }' }, tmp)
 vim.cmd.edit(vim.fn.fnameescape(tmp))
 
-local okc, configs = pcall(require, 'nvim-treesitter.configs')
-local okp, parsers = pcall(require, 'nvim-treesitter.parsers')
-if okc and okp and configs.get_ensure_installed_parsers then
-  local want = configs.get_ensure_installed_parsers()
-  if type(want) == 'table' then
+-- plugins/treesitter.lua queues installs of its parser list on startup
+local want = vim.g.treesitter_ensure
+local okt, ts = pcall(require, 'nvim-treesitter')
+if okt and type(want) == 'table' then
+  if vim.fn.executable('tree-sitter') == 1 then
     wait('treesitter parsers (' .. #want .. ')', function()
+      local have = {}
+      for _, l in ipairs(ts.get_installed('parsers')) do have[l] = true end
       for _, lang in ipairs(want) do
-        if not parsers.has_parser(lang) then return false end
+        if not have[lang] then return false end
       end
       return true
     end, 600000)
+  else
+    io.stdout:write('\n    treesitter parsers: skipped, tree-sitter CLI not on PATH\n')
   end
 end
 
