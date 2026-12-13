@@ -1,0 +1,8 @@
+# tmux.local.conf: machine-specific tmux settings. Not tracked by git.
+# tmux.conf sources it from its own directory (~/.config/tmux/) just before
+# the plugins load, so plugin options set here take effect.
+# install.sh moves lines it finds in an existing tmux.conf (but not in the
+# repo's) into this file. Copy it there and edit.
+
+# Example: a popup bound to prefix a (what agent-notify's installer adds)
+# bind-key a display-popup -E -w 90% -h 60% -e AGENT_BOARD_POPUP=1 '$HOME/.local/bin/agent-board'
