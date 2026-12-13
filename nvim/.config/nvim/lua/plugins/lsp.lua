@@ -17,16 +17,27 @@ return {
         print("COQ not found, using default LSP capabilities.")
       end
 
-      require("mason-lspconfig").setup({
-        handlers = {
-          function(server_name)
-            require("lspconfig")[server_name].setup({})
-          end,
-        },
-      })
+      -- mason-lspconfig v2 only auto-enables mason-installed servers and has no
+      -- `handlers` option, so clangd/pyright from ~/.local/bin never attached and
+      -- gd/K did nothing. Enable them directly (configs come from nvim-lspconfig).
+      vim.lsp.config('*', { capabilities = capabilities })
+      vim.lsp.enable({ 'clangd', 'pyright' })
 
-      -- Keymaps
+      -- Peek: show the definition in a float without leaving the buffer.
+      local function peek_definition()
+        local client = vim.lsp.get_clients({ bufnr = 0, method = 'textDocument/definition' })[1]
+        if not client then return vim.notify('No LSP client for definition', vim.log.levels.WARN) end
+        local params = vim.lsp.util.make_position_params(0, client.offset_encoding)
+        client:request('textDocument/definition', params, function(err, result)
+          if err or not result or vim.tbl_isempty(result) then return end
+          local loc = vim.islist(result) and result[1] or result
+          vim.lsp.util.preview_location(loc, { border = 'rounded', max_height = 20 })
+        end, 0)
+      end
+
+      -- Keymaps (grr/gri/grt/gO references etc. are nvim 0.12 defaults)
       vim.keymap.set('n', 'gd', vim.lsp.buf.definition, { desc = 'LSP Go to Definition' })
+      vim.keymap.set('n', 'gp', peek_definition,        { desc = 'LSP Peek Definition' })
       vim.keymap.set('n', 'K',  vim.lsp.buf.hover,      { desc = 'LSP Hover' })
       vim.keymap.set('n', '<leader>ca', vim.lsp.buf.code_action, { desc = 'LSP Code Action' })
       vim.keymap.set('n', '<leader>rn', vim.lsp.buf.rename,      { desc = 'LSP Rename' })
@@ -105,7 +116,9 @@ return {
     config = function()
       require("mason").setup()
       require("mason-null-ls").setup({
-        ensure_installed = { "clangd" },
+        -- clangd is an LSP (from ~/.local/bin), not a none-ls source; listing it
+        -- made mason install a second clangd that shadows it on PATH.
+        ensure_installed = {},
         automatic_installation = true,
       })
 
