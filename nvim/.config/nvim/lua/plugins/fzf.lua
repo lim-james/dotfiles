@@ -7,7 +7,10 @@ return {
   event = 'VeryLazy', -- preload after the first paint so the first find isn't slower
   opts = function()
     local actions = require('fzf-lua').actions
+    -- prefer install.sh's pinned fzf: ~/.local/bin is last on PATH, after any older distro fzf
+    local pinned = vim.fn.expand('~/.local/bin/fzf')
     return {
+      fzf_bin = vim.fn.executable(pinned) == 1 and pinned or nil,
       defaults = { file_icons = false, git_icons = false },
       -- same file set as telescope's find_files: no hidden files
       files = { fd_opts = '--color=never --type f --type l --exclude .git' },

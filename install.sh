@@ -65,6 +65,7 @@ pkgname() {
     case "$PKG:$1" in
         *:nvim)         echo neovim ;;
         *:rg)           echo ripgrep ;;
+        brew:tree-sitter) echo tree-sitter-cli ;;
         apt-get:cc)     echo build-essential ;;
         dnf:cc|zypper:cc) echo gcc ;;
         pacman:cc)      echo base-devel ;;
@@ -320,6 +321,68 @@ clone https://github.com/tmux-plugins/tpm "$TMUX_DIR/plugins/tpm"
     tmux -f "$CONFIG_HOME/tmux/tmux.conf" start-server 2>/dev/null || true
     "$TMUX_DIR/plugins/tpm/bin/install_plugins" | sed 's/^/    /'
 )
+
+say "Tools in ~/.local/bin"
+# fzf-lua needs fzf >= 0.52.1 (Ubuntu 24.04 apt has 0.44) and nvim-treesitter
+# needs the tree-sitter CLI >= 0.26.1 (not in apt). Pinned release binaries,
+# checked against the sha256 GitHub publishes for each asset.
+BIN=$HOME/.local/bin
+case ":$PATH:" in *":$BIN:"*) ;; *) PATH=$BIN:$PATH; export PATH ;; esac
+
+sha256() {
+    if have sha256sum; then sha256sum "$1" | cut -d' ' -f1
+    else shasum -a 256 "$1" | cut -d' ' -f1; fi
+}
+
+# fetch_bin <name> <version> <min version> <url> <sha256> <tar|gz>
+fetch_bin() {
+    local name=$1 ver=$2 min=$3 url=$4 sum=$5 kind=$6 cur tmp
+    if [ -x "$BIN/$name" ]; then
+        cur=$("$BIN/$name" --version 2>/dev/null | sed -n '1s/^[^0-9]*\([0-9][0-9.]*\).*/\1/p')
+        if [ -n "$cur" ] && ver_ge "$cur" "$min"; then note "ok      $BIN/$name $cur"; return 0; fi
+    fi
+    tmp=$(mktemp -d "${TMPDIR:-/tmp}/dotfiles-bin.XXXXXX")
+    if ! curl -fsSL -o "$tmp/dl" "$url"; then
+        warn "could not download $name from $url"; rm -rf "$tmp"; return 0
+    fi
+    if [ "$(sha256 "$tmp/dl")" != "$sum" ]; then
+        warn "$name download does not match its pinned sha256; not installing it"; rm -rf "$tmp"; return 0
+    fi
+    mkdir -p "$BIN"
+    case $kind in
+        tar) tar -xzf "$tmp/dl" -C "$tmp" "$name" && mv "$tmp/$name" "$BIN/$name" ;;
+        gz)  gunzip -c "$tmp/dl" > "$BIN/$name" ;;
+    esac
+    chmod 755 "$BIN/$name"
+    rm -rf "$tmp"
+    note "installed $BIN/$name $ver"
+}
+
+if [ "$OS" = mac ]; then
+    for t in fzf tree-sitter; do
+        have "$t" || { warn "$t is missing"; install_hint "$t"; }
+    done
+else
+    case $(uname -m) in
+        x86_64|amd64)  FZF_ARCH=amd64; TS_ARCH=x64
+            FZF_SUM=0d6640f83582d991cf429754baad64b07e3a4e439a6019670f4b91da1314141c
+            TS_SUM=7ed56d152c52437397b9fcaa43cf341f49933cecc1ca291843f0d347c6e2cb3a ;;
+        aarch64|arm64) FZF_ARCH=arm64; TS_ARCH=arm64
+            FZF_SUM=bd0717badb6a5620387e014bb94209aac4d9eab6ab77b5348eabb0833aeb4d59
+            TS_SUM=34fcc5c4fa7bdd2058a2a45a03b6eb9a49b03a93b6d52ec750f99b1516d98d33 ;;
+        *) FZF_ARCH= ;;
+    esac
+    if [ -n "$FZF_ARCH" ]; then
+        fetch_bin fzf 0.75.0 0.52.1 \
+            "https://github.com/junegunn/fzf/releases/download/v0.75.0/fzf-0.75.0-linux_$FZF_ARCH.tar.gz" \
+            "$FZF_SUM" tar
+        fetch_bin tree-sitter 0.27.2 0.26.1 \
+            "https://github.com/tree-sitter/tree-sitter/releases/download/v0.27.2/tree-sitter-linux-$TS_ARCH.gz" \
+            "$TS_SUM" gz
+    else
+        warn "no pinned fzf/tree-sitter binaries for $(uname -m); install fzf >= 0.52.1 and tree-sitter >= 0.26.1"
+    fi
+fi
 
 say "nvim plugins (pinned by lazy-lock.json)"
 # init.lua bootstraps lazy.nvim; restore checks every plugin out at the
