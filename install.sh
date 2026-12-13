@@ -402,6 +402,24 @@ if [ -d "$COQ" ] && [ ! -x "$COQ/.vars/runtime/bin/python3" ]; then
     fi
 fi
 
+# Language servers, linters and formatters pinned in nvim's lua/config/tools.lua.
+# Only when their prerequisites are present: install-tools.sh would otherwise
+# sudo-install them, and this script never runs sudo.
+say "Language servers and tools (pinned by lua/config/tools.lua)"
+TOOLS=$DOTFILES/nvim/.config/nvim/scripts/install-tools.sh
+if "$TOOLS" --check >/dev/null 2>&1; then
+    tlog=$(mktemp "${TMPDIR:-/tmp}/dotfiles-tools.XXXXXX")
+    if "$TOOLS" >"$tlog" 2>&1; then
+        note "ok      $(sed -n 's/^pinned: //p' "$tlog" | wc -w | tr -d ' ') pinned packages"
+        rm -f "$tlog"
+    else
+        warn "install-tools.sh failed; its output is in $tlog"
+    fi
+else
+    warn "skipped: $("$TOOLS" --check 2>&1 | grep -iE 'missing|not found' | head -2 | tr '\n' ' ')"
+    note "fix that, then run: $TOOLS"
+fi
+
 # ------------------------------------------------------------------ finish
 say "Done"
 case ${SHELL:-} in
