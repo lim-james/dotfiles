@@ -62,12 +62,20 @@ return {
           -- A language's queries compile once per session, and slowly for big grammars
           -- (C++: ~200 ms). The first time, let the screen draw with regex syntax and
           -- switch to treesitter right after, instead of holding the first paint.
+          -- During startup wait for VimEnter: a callback scheduled earlier can run
+          -- mid-initialisation and leave an empty "Press ENTER" prompt.
           started[lang] = true
-          return vim.schedule(function()
-            if vim.api.nvim_buf_is_valid(buf) then
-              start(buf, lang)
-            end
-          end)
+          local function later()
+            vim.schedule(function()
+              if vim.api.nvim_buf_is_valid(buf) then
+                start(buf, lang)
+              end
+            end)
+          end
+          if vim.v.vim_did_enter == 1 then
+            return later()
+          end
+          return vim.api.nvim_create_autocmd("VimEnter", { once = true, callback = later })
         end
         -- auto-install a parser the first time its language is opened
         if not can_build then
