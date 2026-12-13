@@ -4,7 +4,7 @@
 -- so the first real launch has nothing left to fetch or compile.
 local function wait(what, done, ms)
   local ok = vim.wait(ms, done, 500)
-  io.stdout:write(('    %s: %s\n'):format(what, ok and 'ready' or 'still running at timeout, will finish on next launch'))
+  io.stdout:write(('\n    %s: %s\n'):format(what, ok and 'ready' or 'still running at timeout, will finish on next launch'))
 end
 
 -- Open a real file so plugins that load on BufReadPre (lspconfig, none-ls,
@@ -39,7 +39,7 @@ if okr then
     end
     return true
   end, 600000)
-  io.stdout:write('    mason installed: ' .. table.concat(registry.get_installed_package_names(), ' ') .. '\n')
+  io.stdout:write('\n    mason installed: ' .. table.concat(registry.get_installed_package_names(), ' ') .. '\n')
 end
 
 vim.fn.delete(tmp)
