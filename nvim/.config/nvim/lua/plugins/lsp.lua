@@ -63,7 +63,25 @@ return {
         vim.notify("LSP not installed: " .. table.concat(missing, ", ") .. " (run :ToolsInstall)", vim.log.levels.WARN)
       end
 
+      -- Peek: show the definition in a float without leaving the buffer.
+      local function peek_definition()
+        local client = vim.lsp.get_clients({ bufnr = 0, method = "textDocument/definition" })[1]
+        if not client then
+          return vim.notify("No LSP client for definition", vim.log.levels.WARN)
+        end
+        local params = vim.lsp.util.make_position_params(0, client.offset_encoding)
+        client:request("textDocument/definition", params, function(err, result)
+          if err or not result or vim.tbl_isempty(result) then
+            return
+          end
+          local loc = vim.islist(result) and result[1] or result
+          vim.lsp.util.preview_location(loc, { border = "rounded", max_height = 20 })
+        end, 0)
+      end
+
+      -- grr/gri/grt/gO (references etc.) are nvim 0.12 defaults
       vim.keymap.set("n", "gd", vim.lsp.buf.definition, { desc = "LSP Go to Definition" })
+      vim.keymap.set("n", "gp", peek_definition, { desc = "LSP Peek Definition" })
       vim.keymap.set("n", "K", vim.lsp.buf.hover, { desc = "LSP Hover" })
       vim.keymap.set("n", "<leader>ca", vim.lsp.buf.code_action, { desc = "LSP Code Action" })
       vim.keymap.set("n", "<leader>rn", vim.lsp.buf.rename, { desc = "LSP Rename" })
