@@ -9,6 +9,9 @@ return {
     defaults = {
       layout_config = { prompt_position = 'top' },
       sorting_strategy = 'ascending',
+      -- 0.1.8's treesitter preview calls nvim-treesitter's old master API (ft_to_lang),
+      -- gone on main; regex syntax also skips the ~200 ms C++ query compile on a preview.
+      preview = { treesitter = false },
     },
   },
   keys = {
