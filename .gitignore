@@ -31,3 +31,6 @@ tmux/.config/tmux/plugins/
 
 # For nvim 
 nvim/.local/
+
+# Machine-specific files, never committed (examples are tracked)
+.zshrc.local

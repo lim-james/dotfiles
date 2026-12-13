@@ -1,0 +1,28 @@
+# ~/.zshrc.local: machine-specific shell settings. Not tracked by git.
+# ~/.zshrc sources it last, so it can override anything above it.
+# install.sh moves lines it finds in an existing ~/.zshrc (but not in the
+# repo's .zshrc) into this file, so tool installers' additions keep working.
+#
+# Copy to ~/.zshrc.local and fill in. Examples of what belongs here:
+
+# Hosts and lab machines
+# alias dbs='ssh <user>@<db-host>'
+# watch_test() {
+#     local target="root@<sut-ip>"
+#     local log_dir="<remote log dir>"
+#     while true; do
+#         ssh -t "$target" "tail -F \$(ls $log_dir/0*_test.out | grep -vE 'passed|failed' | head -n 1)"
+#         echo "Machine is down or test finished. Reconnecting..."
+#         sleep 3
+#     done
+# }
+
+# Database shortcuts. Better: put the user and credentials in the [client]
+# section of ~/.my.cnf (chmod 600), which mysql and mycli read, not in an alias.
+# alias lwadb='mycli -h 127.0.0.1 -P 3306 lwa'
+# alias lwadb-ro='mysql -h 127.0.0.1 -P 3306 lwa -e'
+
+# Tool installers (nvm, corporate CA bundles, API endpoints)
+# export NVM_DIR="$HOME/.nvm"
+# [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
+# export NODE_EXTRA_CA_CERTS=/etc/ssl/certs/ca-certificates.crt

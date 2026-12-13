@@ -1,75 +1,15 @@
-# If you come from bash you might have to change your $PATH.
-# export PATH=$HOME/bin:$HOME/.local/bin:/usr/local/bin:$PATH
-
-# Path to your Oh My Zsh installation.
+# oh-my-zsh lives here; install.sh clones it (and the two custom plugins).
 export ZSH="$HOME/.oh-my-zsh"
 
-# Set name of the theme to load --- if set to "random", it will
-# load a random theme each time Oh My Zsh is loaded, in which case,
-# to know which specific one was loaded, run: echo $RANDOM_THEME
-# See https://github.com/ohmyzsh/ohmyzsh/wiki/Themes
 ZSH_THEME="robbyrussell"
 
-# Set list of themes to pick from when loading at random
-# Setting this variable when ZSH_THEME=random will cause zsh to load
-# a theme from this variable instead of looking in $ZSH/themes/
-# If set to an empty array, this variable will have no effect.
-# ZSH_THEME_RANDOM_CANDIDATES=( "robbyrussell" "agnoster" )
+# macOS on Apple Silicon: Homebrew lives in /opt/homebrew, off the default
+# PATH. Same effect as `brew shellenv` without forking brew on every shell.
+if [[ $OSTYPE == darwin* && -z $HOMEBREW_PREFIX && -x /opt/homebrew/bin/brew ]]; then
+    export HOMEBREW_PREFIX=/opt/homebrew HOMEBREW_CELLAR=/opt/homebrew/Cellar HOMEBREW_REPOSITORY=/opt/homebrew
+    path=(/opt/homebrew/bin /opt/homebrew/sbin $path)
+fi
 
-# Uncomment the following line to use case-sensitive completion.
-# CASE_SENSITIVE="true"
-
-# Uncomment the following line to use hyphen-insensitive completion.
-# Case-sensitive completion must be off. _ and - will be interchangeable.
-# HYPHEN_INSENSITIVE="true"
-
-# Uncomment one of the following lines to change the auto-update behavior
-# zstyle ':omz:update' mode disabled  # disable automatic updates
-# zstyle ':omz:update' mode auto      # update automatically without asking
-# zstyle ':omz:update' mode reminder  # just remind me to update when it's time
-
-# Uncomment the following line to change how often to auto-update (in days).
-# zstyle ':omz:update' frequency 13
-
-# Uncomment the following line if pasting URLs and other text is messed up.
-# DISABLE_MAGIC_FUNCTIONS="true"
-
-# Uncomment the following line to disable colors in ls.
-# DISABLE_LS_COLORS="true"
-
-# Uncomment the following line to disable auto-setting terminal title.
-# DISABLE_AUTO_TITLE="true"
-
-# Uncomment the following line to enable command auto-correction.
-# ENABLE_CORRECTION="true"
-
-# Uncomment the following line to display red dots whilst waiting for completion.
-# You can also set it to another string to have that shown instead of the default red dots.
-# e.g. COMPLETION_WAITING_DOTS="%F{yellow}waiting...%f"
-# Caution: this setting can cause issues with multiline prompts in zsh < 5.7.1 (see #5765)
-# COMPLETION_WAITING_DOTS="true"
-
-# Uncomment the following line if you want to disable marking untracked files
-# under VCS as dirty. This makes repository status check for large repositories
-# much, much faster.
-# DISABLE_UNTRACKED_FILES_DIRTY="true"
-
-# Uncomment the following line if you want to change the command execution time
-# stamp shown in the history command output.
-# You can set one of the optional three formats:
-# "mm/dd/yyyy"|"dd.mm.yyyy"|"yyyy-mm-dd"
-# or set a custom format using the strftime function format specifications,
-# see 'man strftime' for details.
-# HIST_STAMPS="mm/dd/yyyy"
-
-# Would you like to use another custom folder than $ZSH/custom?
-# ZSH_CUSTOM=/path/to/new-custom-folder
-
-# Which plugins would you like to load?
-# Standard plugins can be found in $ZSH/plugins/
-# Custom plugins may be added to $ZSH_CUSTOM/plugins/
-# Example format: plugins=(rails git textmate ruby lighthouse)
-# Add wisely, as too many plugins slow down shell startup.
 plugins=(
     git
     zsh-autosuggestions
@@ -77,59 +17,34 @@ plugins=(
     vi-mode
 )
 
-source $ZSH/oh-my-zsh.sh
+if [[ -r $ZSH/oh-my-zsh.sh ]]; then
+    source $ZSH/oh-my-zsh.sh
+else
+    print -u2 "zshrc: oh-my-zsh not found at $ZSH (run install.sh in the dotfiles repo)"
+fi
 
-# User configuration
-
+# vi-mode: no text indicator, the cursor shape shows the mode.
 MODE_INDICATOR=""
 INSERT_MODE_INDICATOR=""
 VI_MODE_SET_CURSOR=true
 
-# export MANPATH="/usr/local/man:$MANPATH"
-
-# You may need to manually set your language environment
-# export LANG=en_US.UTF-8
-
-# Preferred editor for local and remote sessions
-# if [[ -n $SSH_CONNECTION ]]; then
-#   export EDITOR='vim'
-# else
-#   export EDITOR='nvim'
-# fi
-
-# Compilation flags
-# export ARCHFLAGS="-arch $(uname -m)"
-
-# Set personal aliases, overriding those provided by Oh My Zsh libs,
-# plugins, and themes. Aliases can be placed here, though Oh My Zsh
-# users are encouraged to define aliases within a top-level file in
-# the $ZSH_CUSTOM folder, with .zsh extension. Examples:
-# - $ZSH_CUSTOM/aliases.zsh
-# - $ZSH_CUSTOM/macos.zsh
-# For a full list of active aliases, run `alias`.
-#
-# Example aliases
-# alias zshconfig="mate ~/.zshrc"
-# alias ohmyzsh="mate ~/.oh-my-zsh"
-
-
-# Created by `pipx` on 2026-05-13 01:22:30
-export PATH="$PATH:$HOME/.local/bin"
+# Keep PATH free of duplicates, whichever file adds an entry.
+typeset -U path PATH
 export PATH="$PATH:$HOME/.local/bin"
 
-watch_test() {
-    local target="root@192.0.2.10"
-    local log_dir="~/james/quali_wpkg/logs_WMPL6506N"
-    
-    while true; do
-        ssh -t "$target" "tail -F \$(ls $log_dir/0*_test.out | grep -vE 'passed|failed' | head -n 1)"
-        echo "Machine is down or test finished. Reconnecting..."
-        sleep 3
-    done
-}
+# Start the tmux server (exit-empty off + continuum restore brings sessions back).
+if (( $+commands[tmux] )); then
+    if [ -z "$TMUX" ]; then
+      tmux start-server
+    fi
+fi
 
-alias dbs='ssh user@lab-host'
+# Go
+if [[ -d $HOME/.local/go/bin || -d $HOME/go/bin ]]; then
+    export PATH="$HOME/.local/go/bin:$HOME/go/bin:$PATH"
+fi
 
-if [ -z "$TMUX" ]; then
-  tmux start-server
+# Machine-specific settings and secrets, not in git (see zsh/.zshrc.local.example).
+if [[ -r ${ZDOTDIR:-$HOME}/.zshrc.local ]]; then
+    source ${ZDOTDIR:-$HOME}/.zshrc.local
 fi
