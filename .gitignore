@@ -34,3 +34,4 @@ nvim/.local/
 
 # Machine-specific files, never committed (examples are tracked)
 .zshrc.local
+tmux/.config/tmux/tmux.local.conf
